@@ -5,6 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for i in 1 2 3; do
-          curl -s -A "Mozilla/5.0" -X POST "https://www.dentalbean.com/Seminar/OfflineList.aspx" --data "_method=Lf_SearchList&_searchText=&_lMenuKey=1050&_cateKey=1074&_pageSize=30&_currentPage=1" | grep -o -E '"(PrKey|CountryCd|PrNm)": "[^"]*"' | paste - - - | head -6
-          echo ---; sleep 5; done
+          curl -s -A "Mozilla/5.0" -X POST "https://www.dentalbean.com/Seminar/OfflineList.aspx" --data "_method=Lf_SearchList&_searchText=&_lMenuKey=1050&_cateKey=1074&_pageSize=30&_currentPage=1" | grep -o -E '"(PrKey|CountryCd)": "[^"]*"' | paste -d' ' - - | sed 's/^/ROW /'
+          echo; curl -s -A "Mozilla/5.0" -X POST "https://www.dentalbean.com/Seminar/OfflineList.aspx" --data "_method=Lf_SearchList&_searchText=&_lMenuKey=1050&_cateKey=1074&_pageSize=30&_currentPage=1" -H "Cookie: CountryCd=KR; _countryCd=KR; NationCd=KR" | grep -o -E '"(PrKey|CountryCd)": "[^"]*"' | head -2 | sed 's/^/COOKIE /'
