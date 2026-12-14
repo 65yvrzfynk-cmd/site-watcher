@@ -67,7 +67,7 @@ my %sites = (
     for my $e (@{$j->{dataTable} || []}) {
       push @r, { id => $e->{PrKey}, title => clean($e->{PrNm}), match => 1,
         url => "https://www.dentalbean.com/Seminar/OfflineDetail.aspx?_cateKey=1074&_prKey=$e->{PrKey}",
-        images => [ $e->{ImgUrl} ? "https://www.dentalbean.com$e->{ImgUrl}" : () ] };
+        images => [ $e->{ImgUrl} ? "https://img.dentalbean.com$e->{ImgUrl}" : () ] };
     }
     \@r } },
 );
