@@ -1,9 +1,0 @@
-name: debug
-on: workflow_dispatch
-jobs:
-  d:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          curl -s -A "Mozilla/5.0" -X POST "https://www.dentalbean.com/Seminar/OfflineList.aspx" --data "_method=Lf_SearchList&_searchText=&_lMenuKey=1050&_cateKey=1074&_pageSize=30&_currentPage=1" | grep -o -E '"(PrKey|CountryCd)": "[^"]*"' | paste -d' ' - - | sed 's/^/ROW /'
-          echo; curl -s -A "Mozilla/5.0" -X POST "https://www.dentalbean.com/Seminar/OfflineList.aspx" --data "_method=Lf_SearchList&_searchText=&_lMenuKey=1050&_cateKey=1074&_pageSize=30&_currentPage=1" -H "Cookie: CountryCd=KR; _countryCd=KR; NationCd=KR" | grep -o -E '"(PrKey|CountryCd)": "[^"]*"' | head -2 | sed 's/^/COOKIE /'

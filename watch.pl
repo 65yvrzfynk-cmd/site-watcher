@@ -20,8 +20,9 @@ my $WELFARE = qr/복지|지원|정책|수당|카드|연금|보험료|주거|월�
 my $ENDO = qr/doctor'?s?\s*'?s?\s*endo|닥터스\s*엔도/i;
 
 sub get {
-    my ($url, $post) = @_;
+    my ($url, $post, $cookie) = @_;
     my @cmd = ('curl', '-sL', '--max-time', '40', '-A', $UA);
+    push @cmd, ('-b', $cookie) if $cookie;
     push @cmd, ('-X', 'POST', '--data', $post) if defined $post;
     open(my $fh, '-|', @cmd, $url) or return '';
     local $/; my $s = <$fh>; close $fh;
@@ -61,7 +62,8 @@ my %sites = (
     \@r } },
   dentalbean => { name => '덴탈빈 오프라인 세미나', fetch => sub {
     my $s = get('https://www.dentalbean.com/Seminar/OfflineList.aspx',
-      '_method=Lf_SearchList&_searchText=&_lMenuKey=1050&_cateKey=1074&_pageSize=30&_currentPage=1');
+      '_method=Lf_SearchList&_searchText=&_lMenuKey=1050&_cateKey=1074&_pageSize=30&_currentPage=1',
+      'CountryCd=KR; foreignYn=N');   # 해외(GitHub 서버)에서 접속해도 국내 목록을 받도록
     my $j = eval { JSON::PP->new->utf8(0)->decode($s) } or return undef;
     my @r;
     for my $e (@{$j->{dataTable} || []}) {
