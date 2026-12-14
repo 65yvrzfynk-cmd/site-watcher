@@ -171,7 +171,7 @@ my $fails = $state->{_fails} || {};
 for my $key (keys %sites) {
     my $failed = grep { $_ eq $sites{$key}{name} } @errors;
     $fails->{$key} = $failed ? ($fails->{$key} || 0) + 1 : 0;
-    notify('사이트 확인 실패', "$sites{$key}{name}: 6시간째 읽지 못하고 있어요") if $fails->{$key} == 6;
+    notify('사이트 확인 실패', "$sites{$key}{name}: 10번 연속(약 2시간) 읽지 못하고 있어요") if $fails->{$key} == 10;
 }
 $state->{_fails} = $fails;
 open $sf, '>:raw', "$STATE.tmp"; print $sf encode_json($state); close $sf; rename "$STATE.tmp", $STATE;
