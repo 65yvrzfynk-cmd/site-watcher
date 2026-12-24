@@ -1,24 +1,28 @@
 name: 사이트 새 글 확인
 
+# 확인이 끝나면 15분 대기한 뒤 스스로 다시 실행 (한국시간 08:30 ~ 19:00)
+# 대기는 environment의 wait timer를 사용: wait = 15분, night = 다음 날 아침까지
 on:
-  schedule:
-    # 한국시간 08:30 ~ 18:54, 12분 간격 (하루 53번, 한 달 약 1,650분 / 무료 2,000분)
-    # cron은 UTC 기준이라 한국시간에서 9시간을 뺀 값. GitHub 사정으로 몇 분씩 늦을 수 있음
+  schedule:                # 이어달리기가 끊겼을 때 다시 시작시키는 예비용 (UTC 기준)
     - cron: '30,42,54 23 * * *'        # 한국 08:30, 08:42, 08:54
     - cron: '6,18,30,42,54 0-9 * * *'  # 한국 09:06 ~ 18:54
-  workflow_dispatch:       # Actions 화면에서 수동 실행 버튼
+  workflow_dispatch:       # 자동 재실행 + Actions 화면의 수동 실행 버튼
 
 permissions:
   contents: write
-
-concurrency: watch
+  actions: write
 
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency: check     # 확인은 한 번에 하나씩만
+    outputs:
+      next: ${{ steps.plan.outputs.next }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main        # 항상 최신 기록으로 확인 (중복 알림 방지)
       - name: 새 글 확인
         env:
           CI: '1'
@@ -28,7 +32,31 @@ jobs:
         run: perl watch.pl
       - name: 확인한 글 목록 저장
         run: |
-          git config user.name "site-watcher"
-          git config user.email "site-watcher@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state/state.json state/log.txt
           git diff --cached --quiet || git commit -m "상태 업데이트" && git push
+      - name: 다음 실행 시각 정하기
+        id: plan
+        if: always()
+        run: |
+          now=$((10#$(TZ=Asia/Seoul date +%H%M)))
+          if   [ $now -ge 815 ]  && [ $now -lt 1846 ]; then next=wait
+          elif [ $now -ge 1846 ] && [ $now -le 1905 ]; then next=night
+          else next=none; fi
+          echo "next=$next" | tee -a "$GITHUB_OUTPUT"
+
+  again:
+    needs: check
+    if: ${{ !cancelled() && (needs.check.outputs.next == 'wait' || needs.check.outputs.next == 'night') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ needs.check.outputs.next }}
+    concurrency:           # 대기는 항상 하나만 유지
+      group: again
+      cancel-in-progress: true
+    steps:
+      - name: 다시 실행
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run watch.yml --ref main -R "$GITHUB_REPOSITORY"
