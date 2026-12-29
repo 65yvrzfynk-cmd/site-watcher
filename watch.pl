@@ -16,8 +16,8 @@ my $UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KH
 
 # 고흥군 게시판 중 '청년 복지 정책'으로 볼 키워드 (필요하면 추가/삭제)
 my $WELFARE = qr/복지|지원|정책|수당|카드|연금|보험료|주거|월세|전세|임대|장학|바우처|일자리|취업|창업|대출|이자|청년도전|모집/;
-# 모어덴에서 찾을 제목
-my $ENDO = qr/doctor'?s?\s*'?s?\s*endo|닥터스\s*엔도/i;
+# 모어덴에서 찾을 제목 (대소문자 구분 없음)
+my $MOREDEN = qr{doctor'?s?\s*'?s?\s*endo|닥터스\s*엔도|jpda}i;
 
 sub get {
     my ($url, $post, $cookie) = @_;
@@ -42,12 +42,12 @@ my %sites = (
         url => "https://goheung.go.kr/youth/boardView.do?pageId=youth30&boardId=YOUTH000001&seq=$id" };
     }
     \@r } },
-  moreden => { name => "모어덴 Doctor's Endo 세미나", fetch => sub {
+  moreden => { name => "모어덴 세미나", fetch => sub {
     my $s = get('https://public-api.moreden.co.kr/community/management/seminar/list');
     my $j = eval { JSON::PP->new->utf8(0)->decode($s) } or return undef;
     my @r;
     for my $e (@{$j->{board} || []}, @{$j->{recommend} || []}) {
-      push @r, { id => $e->{bid}, title => $e->{title}, match => ($e->{title} =~ $ENDO ? 1 : 0),
+      push @r, { id => $e->{bid}, title => $e->{title}, match => ($e->{title} =~ $MOREDEN ? 1 : 0),
         url => "https://moreden.co.kr/management/seminar/$e->{bid}",
         images => [ $e->{thumbnail} ? $e->{thumbnail} : () ] };
     }
